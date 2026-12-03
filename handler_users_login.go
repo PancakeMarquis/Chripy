@@ -6,13 +6,13 @@ import (
 	"time"
 
 	"github.com/PancakeMarquis/chirpy/internal/auth"
+	"github.com/PancakeMarquis/chirpy/internal/database"
 )
 
 func (cfg *apiConfig) handlerLogin(w http.ResponseWriter, r *http.Request) {
 	type parameters struct {
-		Email            string `json:"email"`
-		Password         string `json:"password"`
-		ExpiresInSeconds int    `json:"expires_in_seconds"`
+		Email    string `json:"email"`
+		Password string `json:"password"`
 	}
 	type resp struct {
 		User
@@ -39,14 +39,22 @@ func (cfg *apiConfig) handlerLogin(w http.ResponseWriter, r *http.Request) {
 		respondWithError(w, http.StatusUnauthorized, "Incorrect email or password", err)
 		return
 	}
-	expirationTime := time.Hour
-	if params.ExpiresInSeconds == 0 || params.ExpiresInSeconds > 3600 {
-		expirationTime = time.Duration(params.ExpiresInSeconds) * time.Second
-	}
 
-	jwtToken, err := auth.MakeJWT(user.ID, cfg.jwtSecret, expirationTime)
+	jwtToken, err := auth.MakeJWT(user.ID, cfg.jwtSecret, time.Hour)
 	if err != nil {
 		respondWithError(w, http.StatusInternalServerError, "Unable to make JWT token", err)
+		return
+	}
+
+	refreshToken := auth.MakeRefreshToken()
+
+	_, err = cfg.db.CreateRefreshToken(r.Context(), database.CreateRefreshTokenParams{
+		Token:     refreshToken,
+		ExpiresAt: time.Now().Add(time.Hour * 24 * 60),
+		UserID:    user.ID,
+	})
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, "Unable to make refresh token", err)
 		return
 	}
 	respondWithJSON(w, http.StatusOK,
@@ -55,7 +63,10 @@ func (cfg *apiConfig) handlerLogin(w http.ResponseWriter, r *http.Request) {
 			CreatedAt: user.CreatedAt,
 			UpdatedAt: user.UpdatedAt,
 			Email:     user.Email,
-		}, JWT: jwtToken},
+		},
+			JWT:          jwtToken,
+			RefreshToken: refreshToken,
+		},
 	)
 
 }
