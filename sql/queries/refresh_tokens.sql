@@ -8,3 +8,14 @@ VALUES (
     $3
 )
 RETURNING *;
+
+-- name: GetUserFromRefreshToken :one
+SELECT users.* from refresh_tokens
+INNER JOIN users on users.id = refresh_tokens.user_id
+WHERE token = $1 AND refresh_tokens.revoked_at is null AND refresh_tokens.expires_at > NOW();
+
+-- name: MarkRevokedAt :exec
+UPDATE refresh_tokens SET revoked_at = NOW(),
+updated_at = NOW()
+WHERE token = $1
+RETURNING *;

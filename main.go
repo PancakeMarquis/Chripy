@@ -59,6 +59,8 @@ func main() {
 	serverMux.HandleFunc("POST /api/chirps", apiCfg.handlerCreateChirp)
 	serverMux.HandleFunc("GET /api/chirps", apiCfg.handlerGetChirps)
 	serverMux.HandleFunc("GET /api/chirps/{chirpID}", apiCfg.handlerGetChirpByID)
+	serverMux.HandleFunc("POST /api/refresh", apiCfg.handlerRefresh)
+	serverMux.HandleFunc("POST /api/revoke", apiCfg.handlerRevokeToken)
 
 	log.Printf("Serving files from %s on port: %s\n", filepathRoot, port)
 	log.Fatal(serv.ListenAndServe())
