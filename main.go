@@ -63,6 +63,7 @@ func main() {
 	serverMux.HandleFunc("POST /api/revoke", apiCfg.handlerRevokeToken)
 	serverMux.HandleFunc("PUT /api/users", apiCfg.handlerUpdateUser)
 	serverMux.HandleFunc("DELETE /api/chirps/{chirpID}", apiCfg.handlerDeleteChirpByID)
+	serverMux.HandleFunc("POST /api/polka/webhooks", apiCfg.handlerUpdateUserStatus)
 
 	log.Printf("Serving files from %s on port: %s\n", filepathRoot, port)
 	log.Fatal(serv.ListenAndServe())
