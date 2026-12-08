@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 
+	"github.com/PancakeMarquis/chirpy/internal/auth"
 	"github.com/google/uuid"
 )
 
@@ -16,9 +17,18 @@ func (cfg *apiConfig) handlerUpdateUserStatus(w http.ResponseWriter, r *http.Req
 			UserID uuid.UUID `json:"user_id"`
 		} `json:"data"`
 	}
+	apiKey, err := auth.GetAPIKey(r.Header)
+	if err != nil {
+		respondWithError(w, http.StatusUnauthorized, "Unable to get apikey", err)
+		return
+	}
+	if apiKey != cfg.PolkaKey {
+		w.WriteHeader(http.StatusUnauthorized)
+		return
+	}
 	decoder := json.NewDecoder(r.Body)
 	params := parameters{}
-	err := decoder.Decode(&params)
+	err = decoder.Decode(&params)
 	if err != nil {
 		respondWithError(w, http.StatusInternalServerError, "Unable to decode parameters", err)
 		return

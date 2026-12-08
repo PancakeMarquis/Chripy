@@ -17,6 +17,7 @@ type apiConfig struct {
 	db             *database.Queries
 	platform       string
 	jwtSecret      string
+	PolkaKey       string
 }
 
 func main() {
@@ -38,12 +39,16 @@ func main() {
 	if plat == "" {
 		log.Fatal("PLATFORM must be set")
 	}
-	jwtSec := os.Getenv("JWT_SECERT")
-	if plat == "" {
+	jwtSec := os.Getenv("JWT_SECRET")
+	if jwtSec == "" {
 		log.Fatal("JWT_SECRET environment variable is not set")
 	}
+	polkaKey := os.Getenv("POLKA_KEY")
+	if polkaKey == "" {
+		log.Fatal("POLKA_KEY environment variable is not set")
+	}
 
-	apiCfg := apiConfig{fileserverHits: atomic.Int32{}, db: dbQueries, platform: plat, jwtSecret: jwtSec}
+	apiCfg := apiConfig{fileserverHits: atomic.Int32{}, db: dbQueries, platform: plat, jwtSecret: jwtSec, PolkaKey: polkaKey}
 	serverMux := http.NewServeMux()
 	serverMux.Handle("/app/", http.StripPrefix("/app", apiCfg.middlewareMetricsInc(http.FileServer(http.Dir(filepathRoot)))))
 
