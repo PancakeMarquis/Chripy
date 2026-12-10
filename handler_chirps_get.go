@@ -2,6 +2,7 @@ package main
 
 import (
 	"net/http"
+	"sort"
 
 	"github.com/PancakeMarquis/chirpy/internal/database"
 	"github.com/google/uuid"
@@ -36,8 +37,9 @@ func (cfg *apiConfig) handlerGetChirps(w http.ResponseWriter, r *http.Request) {
 			Body:      dbChirp.Body,
 		})
 	}
+	sortedChirps := sortFromRequest(r, chirps)
 
-	respondWithJSON(w, http.StatusOK, chirps)
+	respondWithJSON(w, http.StatusOK, sortedChirps)
 }
 
 func (cfg *apiConfig) handlerGetChirpByID(w http.ResponseWriter, r *http.Request) {
@@ -71,4 +73,18 @@ func authorIDFromRequest(r *http.Request) (uuid.UUID, error) {
 		return uuid.Nil, err
 	}
 	return authorID, nil
+}
+func sortFromRequest(r *http.Request, chirps []Chirp) []Chirp {
+	sortParm := r.URL.Query().Get("sort")
+	if sortParm == "asc" || sortParm == "" {
+		sort.Slice(chirps, func(i, j int) bool {
+			return chirps[i].CreatedAt.Before(chirps[j].CreatedAt)
+		})
+	}
+	if sortParm == "desc" {
+		sort.Slice(chirps, func(i, j int) bool {
+			return chirps[i].CreatedAt.After(chirps[j].CreatedAt)
+		})
+	}
+	return chirps
 }
